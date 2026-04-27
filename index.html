@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Eat Notch</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #f5f5f5;
+    --surface: #ffffff;
+    --border: #1a1a1a;
+    --text: #1a1a1a;
+    --muted: #888;
+    --radius: 4px;
+    --gap: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: 'DM Mono', monospace; background: var(--bg); color: var(--text); overscroll-behavior: none; }
+
+  /* LOGIN */
+  #loginScreen {
+    position: fixed; inset: 0; background: var(--bg); z-index: 500;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 30px 28px;
+    transition: opacity .3s, transform .3s cubic-bezier(.16,1,.3,1);
+  }
+  #loginScreen.hidden { opacity: 0; pointer-events: none; transform: translateY(-18px); }
+  .login-logo { font-family:'Bebas Neue',sans-serif; font-size:52px; letter-spacing:8px; margin-bottom:6px; }
+  .login-line { width:36px; height:2px; background:var(--border); margin:0 auto 32px; }
+  .login-label { font-size:10px; letter-spacing:.18em; color:var(--muted); text-transform:uppercase; margin-bottom:9px; align-self:flex-start; }
+  .login-input {
+    width:100%; padding:14px; border:1.5px solid var(--border);
+    background:var(--surface); font-family:'DM Mono',monospace; font-size:16px;
+    border-radius:var(--radius); outline:none; margin-bottom:14px;
+    transition:box-shadow .2s; letter-spacing:.04em;
+  }
+  .login-input:focus { box-shadow:0 0 0 3px rgba(26,26,26,.1); }
+  .login-btn {
+    width:100%; padding:15px; background:var(--border); color:var(--bg);
+    font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:4px;
+    border:none; cursor:pointer; border-radius:var(--radius);
+    transition:background .15s, transform .1s;
+  }
+  .login-btn:active { transform:scale(.98); background:#333; }
+  .login-error { font-size:11px; color:#1a1a1a; letter-spacing:.08em; margin-top:10px; min-height:16px; opacity:0; transition:opacity .2s; }
+  .login-error.show { opacity:1; }
+
+  /* HEADER */
+  header {
+    position:sticky; top:0; z-index:100; background:var(--bg);
+    border-bottom:2px solid var(--border); padding:12px 14px 10px;
+    animation:slideDown .4s cubic-bezier(.16,1,.3,1);
+  }
+  @keyframes slideDown { from{transform:translateY(-100%);opacity:0} to{transform:translateY(0);opacity:1} }
+  .header-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .logo { font-family:'Bebas Neue',sans-serif; font-size:32px; letter-spacing:4px; line-height:1; }
+  .header-right { display:flex; align-items:center; gap:8px; }
+  .user-chip { display:flex; align-items:center; gap:5px; }
+  .user-chip svg { width:13px; height:13px; stroke:var(--muted); flex-shrink:0; align-self:flex-start; margin-top:2px; }
+  .user-info { display:flex; flex-direction:column; }
+  .user-name { font-size:11px; color:var(--muted); line-height:1.2; }
+  .user-rol-tag { font-size:10px; font-weight:700; color:var(--border); letter-spacing:.04em; line-height:1.3; display:none; }
+  .admin-btn {
+    width:34px; height:34px; border:1.5px solid var(--border); background:transparent;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    border-radius:var(--radius); transition:background .15s; flex-shrink:0;
+  }
+  .admin-btn:active { background:var(--border); }
+  .admin-btn svg { width:16px; height:16px; }
+  .search-wrap { position:relative; display:flex; align-items:center; }
+  .search-icon { position:absolute; left:10px; width:15px; height:15px; stroke:var(--muted); pointer-events:none; }
+  #searchInput {
+    width:100%; padding:9px 10px 9px 32px; border:1.5px solid var(--border);
+    background:var(--surface); font-family:'DM Mono',monospace; font-size:13px;
+    outline:none; border-radius:var(--radius); transition:box-shadow .2s;
+  }
+  #searchInput:focus { box-shadow:0 0 0 3px rgba(26,26,26,.08); }
+  #searchInput::placeholder { color:var(--muted); }
+
+  /* GRID */
+  #grid { display:grid; grid-template-columns:1fr 1fr; gap:var(--gap); padding:var(--gap); }
+
+  /* CARDS */
+  .rol-card {
+    border:1.5px solid var(--border); background:var(--surface); border-radius:var(--radius);
+    overflow:hidden; position:relative; cursor:pointer;
+    animation:cardIn .35s cubic-bezier(.16,1,.3,1) both;
+    transition:transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s;
+  }
+  .rol-card:active { transform:scale(.97); }
+  .rol-card:not(.taken):not(.mine):hover { box-shadow:4px 4px 0 var(--border); }
+  .rol-card.mine { outline:2px solid var(--border); outline-offset:-1px; }
+  @keyframes cardIn { from{opacity:0;transform:translateY(12px) scale(.97)} to{opacity:1;transform:translateY(0) scale(1)} }
+
+  .card-img { width:100%; aspect-ratio:3/4; object-fit:cover; display:block; transition:filter .3s; }
+  .rol-card.taken .card-img { filter:grayscale(100%) brightness(.62); }
+  .rol-card.mine .card-img { filter:none; }
+
+  .card-bottom {
+    padding:7px 8px; border-top:1.5px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between; gap:4px;
+  }
+  .card-name { font-size:10px; font-weight:500; letter-spacing:.05em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  /* square status indicator */
+  .sq { width:8px; height:8px; border-radius:1px; flex-shrink:0; background:var(--border); transition:background .3s; }
+  .rol-card.taken .sq { background:var(--muted); }
+  .rol-card.mine .sq { background:var(--border); }
+
+  .taken-badge {
+    position:absolute; top:7px; right:7px; background:#1a1a1a; color:#f5f5f5;
+    font-size:8px; letter-spacing:.12em; padding:3px 5px; border-radius:2px;
+    opacity:0; transform:scale(.8); transition:opacity .25s, transform .25s; pointer-events:none;
+  }
+  .rol-card.taken .taken-badge { opacity:1; transform:scale(1); }
+  .rol-card.mine .taken-badge { opacity:0; }
+  .mine-badge {
+    position:absolute; top:7px; left:7px; background:var(--border); color:#f5f5f5;
+    font-size:8px; letter-spacing:.1em; padding:3px 5px; border-radius:2px;
+    opacity:0; transform:scale(.8); transition:opacity .25s, transform .25s; pointer-events:none;
+  }
+  .rol-card.mine .mine-badge { opacity:1; transform:scale(1); }
+
+  #noResults { grid-column:1/-1; text-align:center; padding:40px 0; font-size:12px; color:var(--muted); letter-spacing:.1em; display:none; }
+  #emptyState { grid-column:1/-1; text-align:center; padding:60px 20px; color:var(--muted); font-size:11px; letter-spacing:.08em; display:none; }
+  #emptyState svg { width:36px; height:36px; stroke:var(--muted); margin:0 auto 12px; display:block; }
+
+  /* CONFIRM SHEET */
+  .overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,.5); backdrop-filter:blur(2px);
+    z-index:200; display:flex; align-items:flex-end; opacity:0; pointer-events:none; transition:opacity .25s;
+  }
+  .overlay.open { opacity:1; pointer-events:all; }
+  .sheet {
+    width:100%; background:var(--surface); border-top:2px solid var(--border);
+    padding:20px 18px 32px; transform:translateY(30px);
+    transition:transform .3s cubic-bezier(.16,1,.3,1); border-radius:10px 10px 0 0;
+  }
+  .overlay.open .sheet { transform:translateY(0); }
+  .sheet-img-wrap { display:flex; justify-content:center; margin-bottom:14px; }
+  .sheet-img { width:78px; height:104px; object-fit:cover; border:1.5px solid var(--border); border-radius:var(--radius); }
+  .sheet-title { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:2px; margin-bottom:3px; }
+  .sheet-sub { font-size:11px; color:var(--muted); margin-bottom:18px; letter-spacing:.05em; }
+  .sheet-btns { display:flex; gap:10px; }
+  .btn {
+    flex:1; padding:13px; font-family:'DM Mono',monospace; font-size:12px; letter-spacing:.1em;
+    border:1.5px solid var(--border); cursor:pointer; border-radius:var(--radius);
+    transition:background .15s, color .15s, transform .1s;
+  }
+  .btn:active { transform:scale(.97); }
+  .btn-cancel { background:transparent; color:var(--text); }
+  .btn-confirm { background:var(--border); color:var(--bg); }
+
+  /* ADMIN PANEL */
+  #adminOverlay {
+    position:fixed; inset:0; background:var(--bg); z-index:300;
+    display:flex; flex-direction:column;
+    transform:translateX(100%); transition:transform .35s cubic-bezier(.16,1,.3,1);
+  }
+  #adminOverlay.open { transform:translateX(0); }
+  .admin-header { display:flex; align-items:center; gap:12px; padding:14px; border-bottom:2px solid var(--border); }
+  .back-btn {
+    width:34px; height:34px; border:1.5px solid var(--border); background:transparent;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    border-radius:var(--radius); transition:background .15s;
+  }
+  .back-btn:active { background:var(--border); }
+  .back-btn svg { width:16px; height:16px; }
+  .admin-title { font-family:'Bebas Neue',sans-serif; font-size:24px; letter-spacing:3px; }
+  .admin-body { flex:1; overflow-y:auto; padding:14px; }
+  .add-section { border:1.5px solid var(--border); border-radius:var(--radius); padding:14px; margin-bottom:18px; background:var(--surface); }
+  .section-label { font-size:10px; letter-spacing:.15em; color:var(--muted); margin-bottom:12px; text-transform:uppercase; }
+
+  /* Image upload */
+  .img-upload-area {
+    position:relative; width:100%; aspect-ratio:3/4;
+    border:1.5px dashed var(--border); border-radius:var(--radius);
+    overflow:hidden; margin-bottom:10px;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--bg);
+  }
+  /* hidden file input — triggered programmatically */
+  #imgInput { display:none; }
+  .upload-placeholder {
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    cursor:pointer; padding:20px; width:100%; height:100%;
+    justify-content:center;
+    transition:opacity .15s;
+  }
+  .upload-placeholder:active { opacity:.7; }
+  .upload-placeholder svg { width:28px; height:28px; stroke:var(--muted); }
+  .upload-placeholder span { font-size:11px; color:var(--muted); letter-spacing:.05em; }
+  #previewImg {
+    position:absolute; inset:0; width:100%; height:100%;
+    object-fit:cover; display:none; cursor:pointer;
+    transition:opacity .15s;
+  }
+  #previewImg:active { opacity:.8; }
+
+  .input-field {
+    width:100%; padding:10px; border:1.5px solid var(--border); background:var(--bg);
+    font-family:'DM Mono',monospace; font-size:13px; border-radius:var(--radius);
+    outline:none; margin-bottom:10px; transition:box-shadow .2s;
+  }
+  .input-field:focus { box-shadow:0 0 0 3px rgba(26,26,26,.08); }
+  .btn-add {
+    width:100%; padding:13px; background:var(--border); color:var(--bg);
+    font-family:'DM Mono',monospace; font-size:12px; letter-spacing:.1em;
+    border:none; cursor:pointer; border-radius:var(--radius); transition:background .15s, transform .1s;
+  }
+  .btn-add:active { transform:scale(.98); background:#333; }
+
+  .roles-list { display:flex; flex-direction:column; gap:8px; }
+  .admin-rol-item {
+    display:flex; align-items:center; gap:10px;
+    border:1.5px solid var(--border); border-radius:var(--radius);
+    padding:10px; background:var(--surface); animation:cardIn .3s both;
+  }
+  .admin-rol-img { width:40px; height:53px; object-fit:cover; border:1px solid var(--border); border-radius:2px; flex-shrink:0; }
+  .admin-rol-info { flex:1; min-width:0; }
+  .admin-rol-name { font-size:12px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .admin-rol-status { font-size:10px; color:var(--muted); letter-spacing:.05em; margin-top:2px; }
+  .admin-rol-user { font-size:10px; color:var(--border); letter-spacing:.04em; margin-top:1px; }
+  .delete-btn {
+    width:32px; height:32px; border:1.5px solid var(--border); background:transparent;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    border-radius:var(--radius); flex-shrink:0; transition:background .15s;
+  }
+  .delete-btn:active { background:var(--border); }
+  .delete-btn svg { width:14px; height:14px; }
+
+  /* PIN */
+  #pinOverlay {
+    position:fixed; inset:0; background:var(--bg); z-index:400;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; padding:30px 20px;
+    opacity:0; pointer-events:none; transition:opacity .25s;
+  }
+  #pinOverlay.open { opacity:1; pointer-events:all; }
+  .pin-close {
+    position:absolute; top:18px; right:18px; width:34px; height:34px;
+    border:1.5px solid var(--border); background:transparent; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; border-radius:var(--radius);
+  }
+  .pin-close svg { width:14px; height:14px; }
+  .pin-logo { font-family:'Bebas Neue',sans-serif; font-size:28px; letter-spacing:4px; margin-bottom:4px; }
+  .pin-sub { font-size:10px; color:var(--muted); letter-spacing:.16em; margin-bottom:28px; }
+  .pin-dots { display:flex; gap:10px; margin-bottom:28px; }
+  .dot { width:11px; height:11px; border:1.5px solid var(--border); border-radius:50%; transition:background .12s; }
+  .dot.filled { background:var(--border); }
+  .pin-dots.shake { animation:shake .35s cubic-bezier(.36,.07,.19,.97); }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(4px)} }
+  .keypad { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; width:228px; }
+  .key {
+    aspect-ratio:1; border:1.5px solid var(--border); background:var(--surface);
+    font-family:'DM Mono',monospace; font-size:16px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; border-radius:var(--radius);
+    transition:background .1s, transform .1s; user-select:none;
+  }
+  .key:active { background:var(--border); color:var(--bg); transform:scale(.93); }
+  .key svg { width:15px; height:15px; }
+  .key.confirm { background:var(--border); color:var(--bg); }
+  .key.confirm:active { background:#444; }
+
+  /* TOAST */
+  #toast {
+    position:fixed; bottom:22px; left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--border); color:var(--bg); padding:10px 18px; border-radius:4px;
+    font-size:11px; letter-spacing:.08em; opacity:0; transition:opacity .25s, transform .25s;
+    z-index:999; white-space:nowrap; pointer-events:none;
+  }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-logo">EAT NOTCH</div>
+  <div class="login-line"></div>
+  <div class="login-label">Nombre de usuario</div>
+  <input class="login-input" id="loginInput" type="text" placeholder="Ingresa tu nombre..." autocomplete="off" maxlength="24">
+  <button class="login-btn" id="loginBtn">ENTRAR</button>
+  <div class="login-error" id="loginError">El nombre no puede estar vacío</div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-top">
+    <div class="logo">EAT NOTCH</div>
+    <div class="header-right">
+      <div class="user-chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+        </svg>
+        <div class="user-info">
+          <span class="user-name" id="userLabel"></span>
+          <span class="user-rol-tag" id="userRolTag"></span>
+        </div>
+      </div>
+      <button class="admin-btn" id="openAdminBtn" aria-label="Admin">
+        <!-- llave -->
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="7.5" cy="15.5" r="3.5"/>
+          <path d="M11 12l9-9"/>
+          <path d="M18 5l2 2"/>
+          <path d="M16 7l2 2"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div class="search-wrap">
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="11" cy="11" r="7"/><line x1="17" y1="17" x2="22" y2="22"/>
+    </svg>
+    <input id="searchInput" type="text" placeholder="Buscar rol..." autocomplete="off">
+  </div>
+</header>
+
+<div id="grid">
+  <p id="noResults">Sin resultados</p>
+  <div id="emptyState">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="18" height="18" rx="2"/>
+      <line x1="12" y1="8" x2="12" y2="16"/>
+      <line x1="8" y1="12" x2="16" y2="12"/>
+    </svg>
+    No hay roles aún.<br>Agrega desde el panel admin.
+  </div>
+</div>
+
+<!-- CONFIRM SHEET -->
+<div class="overlay" id="confirmOverlay">
+  <div class="sheet">
+    <div class="sheet-img-wrap"><img class="sheet-img" id="sheetImg" src="" alt=""></div>
+    <div class="sheet-title" id="sheetName"></div>
+    <div class="sheet-sub">Solo puedes tomar un rol.</div>
+    <div class="sheet-btns">
+      <button class="btn btn-cancel" id="cancelBtn">Cancelar</button>
+      <button class="btn btn-confirm" id="confirmBtn">Tomar rol</button>
+    </div>
+  </div>
+</div>
+
+<!-- PIN -->
+<div id="pinOverlay">
+  <button class="pin-close" id="closePinBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+    </svg>
+  </button>
+  <div class="pin-logo">EAT NOTCH</div>
+  <div class="pin-sub">ACCESO ADMIN</div>
+  <div class="pin-dots" id="pinDots">
+    <div class="dot"></div><div class="dot"></div>
+    <div class="dot"></div><div class="dot"></div>
+  </div>
+  <div class="keypad">
+    <button class="key" data-n="1">1</button>
+    <button class="key" data-n="2">2</button>
+    <button class="key" data-n="3">3</button>
+    <button class="key" data-n="4">4</button>
+    <button class="key" data-n="5">5</button>
+    <button class="key" data-n="6">6</button>
+    <button class="key" data-n="7">7</button>
+    <button class="key" data-n="8">8</button>
+    <button class="key" data-n="9">9</button>
+    <button class="key" id="delKey">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/>
+        <line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/>
+      </svg>
+    </button>
+    <button class="key" data-n="0">0</button>
+    <button class="key confirm" id="confirmPin">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="adminOverlay">
+  <div class="admin-header">
+    <button class="back-btn" id="closeAdminBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6"/>
+      </svg>
+    </button>
+    <div class="admin-title">ADMIN</div>
+  </div>
+  <div class="admin-body">
+    <div class="add-section">
+      <div class="section-label">Agregar rol</div>
+      <!-- hidden input, triggered by JS -->
+      <input type="file" id="imgInput" accept="image/*">
+      <div class="img-upload-area" id="uploadArea">
+        <img id="previewImg" src="" alt="">
+        <div class="upload-placeholder" id="uploadPlaceholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+          <span>Toca para subir foto</span>
+        </div>
+      </div>
+      <input class="input-field" id="rolName" type="text" placeholder="Nombre del rol">
+      <button class="btn-add" id="addRolBtn">Agregar</button>
+    </div>
+    <div class="section-label" style="margin-bottom:10px">Roles actuales</div>
+    <div class="roles-list" id="adminList"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, set, onValue, remove, update }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  // ── FIREBASE CONFIG ──
+  const firebaseConfig = {
+    apiKey: "AIzaSyCztGvc5PT__r_a3i-N8pZbxrNK7i95RGE",
+    authDomain: "eat-notch.firebaseapp.com",
+    databaseURL: "https://eat-notch-default-rtdb.firebaseio.com",
+    projectId: "eat-notch",
+    storageBucket: "eat-notch.firebasestorage.app",
+    messagingSenderId: "158094400346",
+    appId: "1:158094400346:web:014203db0d2aec0528f163"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db  = getDatabase(app);
+  const rolesRef = ref(db, 'roles');
+
+  // ── STATE ──
+  const PIN = '2111';
+  let roles = [];
+  let currentUser = localStorage.getItem('eatnotch_user') || null;
+  let selectedId   = null;
+  let pinBuffer    = '';
+  let imgBase64    = '';
+  let overlayLocked = false;
+
+  const saveUser = u => localStorage.setItem('eatnotch_user', u);
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── TOAST ──
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ── FIREBASE: escuchar cambios en tiempo real ──
+  onValue(rolesRef, snapshot => {
+    const data = snapshot.val();
+    roles = data ? Object.values(data) : [];
+    if (currentUser) {
+      renderGrid(false, document.getElementById('searchInput').value);
+      updateHeaderRol();
+      if (document.getElementById('adminOverlay').classList.contains('open')) {
+        renderAdminList();
+      }
+    }
+  });
+
+  // ── FIREBASE: guardar un rol ──
+  function saveRol(rol) {
+    return set(ref(db, 'roles/' + rol.id), rol);
+  }
+
+  // ── FIREBASE: eliminar un rol ──
+  function deleteRol(id) {
+    return remove(ref(db, 'roles/' + id));
+  }
+
+  // ── FIREBASE: actualizar takenBy de un rol ──
+  function takRol(id, user) {
+    return update(ref(db, 'roles/' + id), { takenBy: user });
+  }
+
+  // ── MY ROL ──
+  const myRol = () => roles.find(r => r.takenBy === currentUser) || null;
+
+  function updateHeaderRol() {
+    const m = myRol();
+    const tag = document.getElementById('userRolTag');
+    if (m) { tag.textContent = m.name; tag.style.display = 'block'; }
+    else   { tag.style.display = 'none'; }
+  }
+
+  // ── LOGIN ──
+  function initLogin() {
+    if (currentUser) { showApp(); return; }
+  }
+  document.getElementById('loginBtn').addEventListener('click', doLogin);
+  document.getElementById('loginInput').addEventListener('keydown', e => { if (e.key==='Enter') doLogin(); });
+
+  function doLogin() {
+    const val = document.getElementById('loginInput').value.trim();
+    const err = document.getElementById('loginError');
+    if (!val) { err.classList.add('show'); setTimeout(()=>err.classList.remove('show'),2000); return; }
+    currentUser = val; saveUser(val); showApp();
+  }
+
+  function showApp() {
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('userLabel').textContent = currentUser;
+    updateHeaderRol();
+    renderGrid(true);
+  }
+
+  // ── GRID ──
+  function renderGrid(animate=false, filter='') {
+    const grid = document.getElementById('grid');
+    grid.querySelectorAll('.rol-card').forEach(c=>c.remove());
+    document.getElementById('noResults').style.display='none';
+    document.getElementById('emptyState').style.display='none';
+
+    if (!roles.length) { document.getElementById('emptyState').style.display='block'; return; }
+
+    const q = (typeof animate === 'string' ? animate : filter).trim().toLowerCase();
+    const filtered = roles.filter(r=>r.name.toLowerCase().includes(q));
+    if (!filtered.length) { document.getElementById('noResults').style.display='block'; return; }
+
+    const doAnim = animate === true;
+    filtered.forEach((rol,i) => {
+      const isMine  = rol.takenBy === currentUser;
+      const isTaken = !!rol.takenBy && !isMine;
+      const card = document.createElement('div');
+      card.className = 'rol-card'+(isTaken?' taken':'')+(isMine?' mine':'');
+      card.dataset.id = rol.id;
+      if (doAnim) card.style.animationDelay = (i*.04)+'s';
+      else card.style.animation = 'none';
+      card.innerHTML = `
+        <img class="card-img" src="${rol.img}" alt="${esc(rol.name)}" loading="lazy">
+        <div class="taken-badge">OCUPADO</div>
+        <div class="mine-badge">MI ROL</div>
+        <div class="card-bottom">
+          <span class="card-name">${esc(rol.name)}</span>
+          <span class="sq"></span>
+        </div>`;
+      card.addEventListener('click', () => {
+        if (isMine)  { toast('Este ya es tu rol'); return; }
+        if (isTaken) { toast('Este rol ya está ocupado'); return; }
+        if (myRol()) { toast('Ya tienes un rol asignado'); return; }
+        openConfirm(rol);
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  // ── CONFIRM ──
+  function openConfirm(rol) {
+    selectedId = rol.id;
+    document.getElementById('sheetName').textContent = rol.name;
+    document.getElementById('sheetImg').src = rol.img;
+    document.getElementById('confirmOverlay').classList.add('open');
+    overlayLocked = true;
+    setTimeout(() => { overlayLocked = false; }, 350);
+  }
+  function closeConfirm() { document.getElementById('confirmOverlay').classList.remove('open'); selectedId=null; }
+  document.getElementById('cancelBtn').addEventListener('click', closeConfirm);
+  document.getElementById('confirmOverlay').addEventListener('click', e => {
+    if (overlayLocked) return;
+    if (e.target===document.getElementById('confirmOverlay')) closeConfirm();
+  });
+  document.getElementById('confirmBtn').addEventListener('click', async () => {
+    const rol = roles.find(r=>r.id===selectedId);
+    if (rol) {
+      await takRol(rol.id, currentUser);
+      toast('Rol tomado');
+    }
+    closeConfirm();
+  });
+
+  // ── SEARCH ──
+  document.getElementById('searchInput').addEventListener('input', e => renderGrid(e.target.value));
+
+  // ── PIN ──
+  const pinEl = () => document.getElementById('pinOverlay');
+  function openPin()  { pinBuffer=''; updateDots(); pinEl().classList.add('open'); }
+  function closePin() { pinEl().classList.remove('open'); pinBuffer=''; updateDots(); }
+  function updateDots() { document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('filled',i<pinBuffer.length)); }
+  function shakePin() {
+    const dots=document.getElementById('pinDots');
+    dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake');
+    setTimeout(()=>{ pinBuffer=''; updateDots(); },380);
+  }
+  document.querySelectorAll('.key[data-n]').forEach(k=>k.addEventListener('click',()=>{ if(pinBuffer.length<4){ pinBuffer+=k.dataset.n; updateDots(); } }));
+  document.getElementById('delKey').addEventListener('click',()=>{ pinBuffer=pinBuffer.slice(0,-1); updateDots(); });
+  document.getElementById('confirmPin').addEventListener('click',()=>{ if(pinBuffer===PIN){ closePin(); openAdmin(); } else shakePin(); });
+  document.getElementById('closePinBtn').addEventListener('click', closePin);
+  document.getElementById('openAdminBtn').addEventListener('click', openPin);
+
+  // ── ADMIN ──
+  function openAdmin()  { renderAdminList(); document.getElementById('adminOverlay').classList.add('open'); }
+  function closeAdmin() { document.getElementById('adminOverlay').classList.remove('open'); resetForm(); }
+  document.getElementById('closeAdminBtn').addEventListener('click', closeAdmin);
+
+  function resetForm() {
+    imgBase64='';
+    document.getElementById('previewImg').style.display='none';
+    document.getElementById('uploadPlaceholder').style.display='flex';
+    document.getElementById('rolName').value='';
+    document.getElementById('imgInput').value='';
+  }
+
+  function renderAdminList() {
+    const list=document.getElementById('adminList');
+    list.innerHTML='';
+    if (!roles.length) { list.innerHTML='<p style="font-size:11px;color:var(--muted);letter-spacing:.05em">Sin roles agregados</p>'; return; }
+    roles.forEach((rol,i)=>{
+      const item=document.createElement('div');
+      item.className='admin-rol-item'; item.style.animationDelay=(i*.03)+'s';
+      item.innerHTML=`
+        <img class="admin-rol-img" src="${rol.img}" alt="${esc(rol.name)}">
+        <div class="admin-rol-info">
+          <div class="admin-rol-name">${esc(rol.name)}</div>
+          <div class="admin-rol-status">${rol.takenBy?'OCUPADO':'LIBRE'}</div>
+          ${rol.takenBy?`<div class="admin-rol-user">por ${esc(rol.takenBy)}</div>`:''}
+        </div>
+        <button class="delete-btn" data-id="${rol.id}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14H6L5 6"/>
+            <path d="M10 11v6M14 11v6"/>
+            <path d="M9 6V4h6v2"/>
+          </svg>
+        </button>`;
+      item.querySelector('.delete-btn').addEventListener('click', async ()=>{
+        await deleteRol(rol.id);
+        toast('Rol eliminado');
+      });
+      list.appendChild(item);
+    });
+  }
+
+  // Placeholder tap → open file picker
+  document.getElementById('uploadPlaceholder').addEventListener('click', () => {
+    document.getElementById('imgInput').click();
+  });
+  document.getElementById('previewImg').addEventListener('click', () => {
+    document.getElementById('imgInput').value = '';
+    document.getElementById('imgInput').click();
+  });
+
+  document.getElementById('imgInput').addEventListener('change', e=>{
+    const file=e.target.files[0]; if(!file) return;
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      imgBase64=ev.target.result;
+      const prev=document.getElementById('previewImg');
+      prev.src=imgBase64; prev.style.display='block';
+      document.getElementById('uploadPlaceholder').style.display='none';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('addRolBtn').addEventListener('click', async ()=>{
+    const name=document.getElementById('rolName').value.trim();
+    if(!name)    { toast('Escribe un nombre'); return; }
+    if(!imgBase64){ toast('Sube una foto');    return; }
+    const newRol = { id: Date.now().toString(), name, img: imgBase64, takenBy: null };
+    await saveRol(newRol);
+    resetForm();
+    toast('Rol agregado');
+  });
+
+  initLogin();
+</script>
+</body>
+</html>
